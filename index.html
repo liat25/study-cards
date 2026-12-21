@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>כרטיסיות</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#285c45">
+<style>body{margin:0;background:#eef0e8;color:#1d2620;font:17px/1.5 Roboto,Arial,sans-serif}main{max-width:420px;margin:18vh auto 0;padding:16px}input,button{font:inherit;width:100%;min-height:48px;box-sizing:border-box;border-radius:10px;border:1px solid #cfd5c8;padding:8px 12px;margin-top:10px}button{background:#285c45;color:#fff}</style>
+</head>
+<body><main id="m"><p>נטען...</p></main>
+<script>
+(async()=>{
+  const m=document.getElementById('m'), K='cards-key';
+  const get=()=>{try{return localStorage.getItem(K)}catch(e){return null}};
+  const b64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const open=async key=>{
+    const r=await fetch('app.bin');if(!r.ok)throw new Error('net');
+    const d=new Uint8Array(await r.arrayBuffer());
+    let html;
+    try{const k=await crypto.subtle.importKey('raw',b64(key),'AES-GCM',false,['decrypt']);
+      html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},k,d.slice(12)))}catch(e){throw new Error('key')}
+    try{localStorage.setItem(K,key)}catch(e){}
+    history.replaceState(null,'',location.pathname);
+    document.open();document.write(html);document.close()};
+  const ask=msg=>{m.innerHTML='<p></p><form><input dir="ltr" autocomplete="off" aria-label="קוד" placeholder="הקוד או הקישור המלא"><button>כניסה</button></form>';m.querySelector('p').textContent=msg;
+    m.querySelector('form').onsubmit=e=>{e.preventDefault();go(m.querySelector('input').value.trim().split('#').pop())}};
+  const go=async key=>{try{await open(key)}catch(e){e.message==='key'?ask('הקוד לא נכון. כדאי לפתוח שוב את הקישור המלא שנשלח.'):(m.innerHTML='<p>אין חיבור לרשת. בפעם הראשונה צריך אינטרנט, ואחר כך זה עובד גם בלי.</p><button>לנסות שוב</button>',m.querySelector('button').onclick=()=>go(key))}};
+  const key=location.hash.slice(1)||get();
+  key?go(key):ask('לכניסה צריך את הקישור המלא שנשלח, או את הקוד שבסופו.');
+})();
+</script></body></html>
